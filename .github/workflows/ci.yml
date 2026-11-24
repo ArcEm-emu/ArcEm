@@ -32,32 +32,20 @@ jobs:
         path: ./build/arcem
 
   build-macosx:
-    name: Mac OS X (${{ matrix.macosx.system }})
+    name: Mac OS X
     runs-on: macos-latest
-
-    strategy:
-      matrix:
-        macosx:
-        - { system: macosx, cmake-flags: -GXcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" }
-        - { system: X,      brew-packages: xquartz      }
-        - { system: SDL1,   brew-packages: sdl12-compat }
-        - { system: SDL2,   brew-packages: sdl2         }
-        - { system: SDL3,   brew-packages: sdl3         }
 
     steps:
     - uses: actions/checkout@v7
-    - name: Install dependencies
-      if: ${{ matrix.macosx.brew-packages != '' }}
-      run: brew install ${{ matrix.macosx.brew-packages }}
     - name: Configure
-      run: cmake -B build/ -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DSYSTEM=${{ matrix.macosx.system }} ${{ matrix.macosx.cmake-flags }} .
+      run: cmake -B build/ -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -GXcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" .
     - name: Build
       run: cmake --build build/ --config ${{env.BUILD_TYPE}} --parallel
     - name: Package
       run: cmake --build build/ --config ${{env.BUILD_TYPE}} --target package
     - uses: actions/upload-artifact@v7
       with:
-        name: arcem-macosx-${{ matrix.macosx.system }}
+        name: arcem-macosx
         path: ./build/ArcEm-*.dmg
 
   build-msvc:
