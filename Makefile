@@ -147,7 +147,10 @@ OBJS += riscos-single/sound.o riscos-single/soundbuf.o
 # General
 EXTNROM_SUPPORT=yes
 CPPFLAGS += -DSYSTEM_riscos_single -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64
-CFLAGS += -mtune=cortex-a8 -march=armv5te -mthrowback -mfpu=fpa
+# CPU flags. The default needs ARMv5 (Iyonix or later). For RPCEmu or StrongARM
+# use: make RISCOS_CPUFLAGS="-mtune=strongarm -march=armv4"
+RISCOS_CPUFLAGS ?= -mtune=cortex-a8 -march=armv5te
+CFLAGS += $(RISCOS_CPUFLAGS) -mthrowback -mfpu=fpa
 LDFLAGS += -static
 # Disable stack limit checks. -ffixed-sl required to prevent sl being used as temp storage, breaking unixlib and any other code that does do stack checks
 CPPFLAGS += -DUSE_FAKEMAIN
