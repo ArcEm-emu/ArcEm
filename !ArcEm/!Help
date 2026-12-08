@@ -47,6 +47,19 @@ Instead, you must use one of the following methods:
 3. Use the builtin SWI ArcEm_Shudown (SWI &56AC0)
 
 
+Desktop version
+---------------
+
+ArcEm can also be built as a multitasking desktop application
+(make SYSTEM=riscos-wimp), which shows the emulated machine in a window
+instead of taking over the screen. Click in the window to give it the input
+focus; keys then go to the emulated machine, and the mouse pointer controls
+the emulated pointer while it is over the window. Close the window to quit.
+That version has no sound and no tweak menu, and ignores the display options
+below. Builds for StrongARM machines and RPCEmu need
+RISCOS_CPUFLAGS="-mtune=strongarm -march=armv4" (both RISC OS versions).
+
+
 HostFS
 ------
 
