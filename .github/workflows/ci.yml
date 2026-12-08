@@ -124,17 +124,23 @@ jobs:
         path: ./ArcEm.exe
 
   build-riscos:
-    name: RISC OS
+    name: ${{ matrix.riscos.name }}
     runs-on: ubuntu-latest
     container: riscosdotinfo/riscos-gccsdk-4.7:latest
+
+    strategy:
+      matrix:
+        riscos:
+        - { name: "RISC OS", system: "riscos-single", artifact: "arcem-riscos" }
+        - { name: "RISC OS (desktop)", system: "riscos-wimp", artifact: "arcem-riscos-wimp" }
 
     steps:
     - uses: actions/checkout@v7
     - name: Build
-      run: make SYSTEM=riscos-single CROSS=arm-unknown-riscos-
+      run: make SYSTEM=${{ matrix.riscos.system }} CROSS=arm-unknown-riscos-
     - uses: actions/upload-artifact@v7
       with:
-        name: arcem-riscos
+        name: ${{ matrix.riscos.artifact }}
         path: ./ArcEm
 
   build-amiga:

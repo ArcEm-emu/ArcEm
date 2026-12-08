@@ -84,7 +84,7 @@ OBJS = armcopro.o armemu.o arminit.o \
 	armsupp.o dagstandalone.o eventq.o hostfs.o \
 		$(SYSTEM)/DispKbd.o arch/i2c.o arch/archio.o \
     arch/fdc1772.o $(SYSTEM)/ControlPane.o arch/hdc63463.o \
-    arch/keyboard.o $(SYSTEM)/filecalls.o arch/filecommon.o \
+    arch/keyboard.o $(FILECALLS_DIR)/filecalls.o arch/filecommon.o \
     arch/ArcemConfig.o arch/cp15.o arch/newsound.o arch/displaydev.o \
     arch/filero.o arch/fileunix.o arch/filewin.o arch/extnrom.o \
     libs/inih/ini.o
@@ -93,18 +93,21 @@ SRCS = armcopro.c armemu.c arminit.c arch/armarc.c \
 	armsupp.c dagstandalone.c eventq.c hostfs.c \
 	$(SYSTEM)/DispKbd.c arch/i2c.c arch/archio.c \
 	arch/fdc1772.c $(SYSTEM)/ControlPane.c arch/hdc63463.c \
-	arch/keyboard.c $(SYSTEM)/filecalls.c \
+	arch/keyboard.c $(FILECALLS_DIR)/filecalls.c \
 	arch/ArcemConfig.c arch/cp15.c arch/newsound.c \
 	arch/displaydev.c arch/filecommon.c \
 	arch/filero.c arch/fileunix.c arch/filewin.c arch/extnrom.c \
 	libs/inih/ini.c
 
-INCS = armcopro.h armdefs.h armemu.h $(SYSTEM)/KeyTable.h \
+INCS = armcopro.h armdefs.h armemu.h $(FILECALLS_DIR)/KeyTable.h \
   arch/i2c.h arch/archio.h arch/fdc1772.h arch/ControlPane.h \
   arch/hdc63463.h arch/keyboard.h arch/ArcemConfig.h arch/cp15.h \
   libs/inih/ini.h
 
 TARGET=arcem
+
+# Directory of the host's filecalls.c and KeyTable.h
+FILECALLS_DIR = $(SYSTEM)
 
 ifeq (${SYSTEM},amiga)
 HOST_BIGENDIAN=yes
@@ -139,15 +142,30 @@ LDFLAGS += -noixemul
 endif
 
 ifeq (${SYSTEM},riscos-single)
-# HostFS
-HOSTFS_SUPPORT=yes
-# Sound
+# Full screen, single tasking
 SOUND_SUPPORT=yes
 OBJS += riscos-single/sound.o riscos-single/soundbuf.o
-# General
+CPPFLAGS += -DSYSTEM_riscos_single
+endif
+
+ifeq (${SYSTEM},riscos-wimp)
+# Multitasking desktop task with the display in a window; no sound.
+# Shares riscos-single's filecalls.c and realmain.s.
+CPPFLAGS += -DSYSTEM_riscos_wimp
+FILECALLS_DIR = riscos-single
+endif
+
+# Both RISC OS targets. They build different code from the same arch/*.o
+# files and write the same !ArcEm/arcem, so run 'make clean' when switching.
+ifneq (,$(filter riscos-single riscos-wimp,${SYSTEM}))
+HOSTFS_SUPPORT=yes
 EXTNROM_SUPPORT=yes
-CPPFLAGS += -DSYSTEM_riscos_single -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64
-CFLAGS += -mtune=cortex-a8 -march=armv5te -mthrowback -mfpu=fpa
+CPPFLAGS += -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64
+CLEAN_EXTRA = riscos-single/*.o riscos-wimp/*.o
+# CPU flags. The default needs ARMv5 (Iyonix or later). For RPCEmu or StrongARM
+# use: make RISCOS_CPUFLAGS="-mtune=strongarm -march=armv4"
+RISCOS_CPUFLAGS ?= -mtune=cortex-a8 -march=armv5te
+CFLAGS += $(RISCOS_CPUFLAGS) -mthrowback -mfpu=fpa
 LDFLAGS += -static
 # Disable stack limit checks. -ffixed-sl required to prevent sl being used as temp storage, breaking unixlib and any other code that does do stack checks
 CPPFLAGS += -DUSE_FAKEMAIN
@@ -257,7 +275,7 @@ endif
 
 
 TARED = *.c *.s *.h README COPYING Makefile \
-        X riscos riscos-single arch
+        X riscos riscos-single riscos-wimp arch
 
 MODEL = arch/armarc
 
@@ -272,7 +290,7 @@ $(TARGET): $(OBJS) $(MODEL).o
 	$(LD) $(LDFLAGS) $(OBJS) $(LIBS) $(MODEL).o -o $@
 
 clean:
-	rm -f *.o arch/*.o $(SYSTEM)/*.o libs/*/*.o $(TARGET) core *.bb *.bbg *.da
+	rm -f *.o arch/*.o $(SYSTEM)/*.o $(CLEAN_EXTRA) libs/*/*.o $(TARGET) core *.bb *.bbg *.da
 
 distclean: clean
 	rm -f *~
@@ -331,7 +349,7 @@ dagstandalone.o: dagstandalone.c armdefs.h
 eventq.o: eventq.c eventq.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $*.c
 
-$(SYSTEM)/DispKbd.o: $(SYSTEM)/DispKbd.c $(SYSTEM)/KeyTable.h \
+$(SYSTEM)/DispKbd.o: $(SYSTEM)/DispKbd.c $(FILECALLS_DIR)/KeyTable.h \
                      arch/armarc.h arch/fdc1772.h arch/hdc63463.h \
                      arch/keyboard.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $*.c -o $(SYSTEM)/DispKbd.o
